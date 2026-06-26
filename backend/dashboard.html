@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Arbitrage Bot - Mobile</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0a0e27;
+            color: #e0e0e0;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            font-size: 24px;
+            margin-bottom: 20px;
+            text-align: center;
+            color: #00d4ff;
+        }
+
+        .status-bar {
+            background: #1a1f3a;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .status-badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .status-badge.online {
+            background: #10b981;
+            color: white;
+        }
+
+        .status-badge.offline {
+            background: #ef4444;
+            color: white;
+        }
+
+        .portfolio-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .portfolio-label {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+
+        .portfolio-value {
+            font-size: 32px;
+            font-weight: bold;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: #1a1f3a;
+            border-radius: 12px;
+            padding: 15px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #888;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #00d4ff;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-bottom: 10px;
+            transition: transform 0.1s;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-start {
+            background: #10b981;
+            color: white;
+        }
+
+        .btn-stop {
+            background: #ef4444;
+            color: white;
+        }
+
+        .btn-pause {
+            background: #f59e0b;
+            color: white;
+        }
+
+        .btn-emergency {
+            background: #dc2626;
+            color: white;
+            border: 2px solid #ff0000;
+        }
+
+        .trades-list {
+            background: #1a1f3a;
+            border-radius: 12px;
+            padding: 15px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .trade-item {
+            padding: 12px;
+            border-bottom: 1px solid #2a2f4a;
+            margin-bottom: 10px;
+        }
+
+        .trade-item:last-child {
+            border-bottom: none;
+        }
+
+        .trade-symbol {
+            font-weight: bold;
+            color: #00d4ff;
+        }
+
+        .trade-pnl.positive {
+            color: #10b981;
+        }
+
+        .trade-pnl.negative {
+            color: #ef4444;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #888;
+        }
+
+        .error {
+            background: #dc2626;
+            color: white;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🤖 Arbitrage Bot</h1>
+
+        <div id="errorBox"></div>
+
+        <!-- Status Bar -->
+        <div class="status-bar">
+            <div>
+                <div style="font-size: 12px; color: #888;">Status</div>
+                <div id="botStatus" style="font-weight: bold;">Loading...</div>
+            </div>
+            <div>
+                <div style="font-size: 12px; color: #888;">Connection</div>
+                <span id="connectionStatus" class="status-badge offline">Offline</span>
+            </div>
+        </div>
+
+        <!-- Portfolio Card -->
+        <div class="portfolio-card">
+            <div class="portfolio-label">Total Portfolio Value</div>
+            <div class="portfolio-value" id="portfolioValue">₹0.00</div>
+        </div>
+
+        <!-- Stats Grid -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Delta Balance</div>
+                <div class="stat-value" id="deltaBalance">₹0.00</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">CoinSwitch Balance</div>
+                <div class="stat-value" id="csBalance">₹0.00</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Today's P&L</div>
+                <div class="stat-value" id="todayPnl">₹0.00</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Active Trades</div>
+                <div class="stat-value" id="activeTrades">0</div>
+            </div>
+        </div>
+
+        <!-- Control Buttons -->
+        <button class="btn btn-start" onclick="startBot()">▶ Start Bot</button>
+        <button class="btn btn-pause" onclick="pauseBot()">⏸ Pause</button>
+        <button class="btn btn-stop" onclick="stopBot()">⏹ Stop</button>
+        <button class="btn btn-emergency" onclick="emergencyClose()">🚨 Emergency Close</button>
+
+        <!-- Recent Trades -->
+        <h3 style="margin: 20px 0 10px 0;">Recent Trades</h3>
+        <div class="trades-list" id="tradesList">
+            <div class="loading">Loading trades...</div>
+        </div>
+    </div>
+
+    <script>
+        // Auto-detect API base URL
+        const API_BASE = window.location.origin;
+        let ws = null;
+
+        async function loadStatus() {
+            try {
+                const response = await fetch(`${API_BASE}/api/status`);
+                const data = await response.json();
+                
+                document.getElementById('botStatus').textContent = data.status || 'Stopped';
+                
+                if (data.portfolio) {
+                    updatePortfolio(data.portfolio);
+                }
+            } catch (error) {
+                console.error('Error loading status:', error);
+            }
+        }
+
+        async function loadPortfolio() {
+            try {
+                const response = await fetch(`${API_BASE}/api/portfolio`);
+                const data = await response.json();
+                updatePortfolio(data);
+            } catch (error) {
+                console.error('Error loading portfolio:', error);
+            }
+        }
+
+        function updatePortfolio(data) {
+            const total = data.combined_value || 0;
+            const deltaBal = (data.delta_balance || 0) * 85;
+            const csBal = data.coinswitch_balance || 0;
+            const pnl = data.today_profit || 0;
+            const trades = data.active_trades || 0;
+
+            document.getElementById('portfolioValue').textContent = `₹${total.toFixed(2)}`;
+            document.getElementById('deltaBalance').textContent = `₹${deltaBal.toFixed(2)}`;
+            document.getElementById('csBalance').textContent = `₹${csBal.toFixed(2)}`;
+            document.getElementById('todayPnl').textContent = `₹${pnl.toFixed(2)}`;
+            document.getElementById('activeTrades').textContent = trades;
+        }
+
+        async function startBot() {
+            if (!confirm('Start the arbitrage bot?')) return;
+            
+            try {
+                await fetch(`${API_BASE}/api/start`, { method: 'POST' });
+                alert('Bot started!');
+                loadStatus();
+            } catch (error) {
+                alert('Error starting bot: ' + error.message);
+            }
+        }
+
+        async function pauseBot() {
+            try {
+                await fetch(`${API_BASE}/api/pause`, { method: 'POST' });
+                alert('Bot paused!');
+                loadStatus();
+            } catch (error) {
+                alert('Error pausing bot: ' + error.message);
+            }
+        }
+
+        async function stopBot() {
+            if (!confirm('Stop the arbitrage bot?')) return;
+            
+            try {
+                await fetch(`${API_BASE}/api/stop`, { method: 'POST' });
+                alert('Bot stopped!');
+                loadStatus();
+            } catch (error) {
+                alert('Error stopping bot: ' + error.message);
+            }
+        }
+
+        async function emergencyClose() {
+            if (!confirm('EMERGENCY CLOSE: This will immediately close ALL positions. Continue?')) return;
+            
+            try {
+                await fetch(`${API_BASE}/api/emergency-close`, { method: 'POST' });
+                alert('Emergency close initiated!');
+                loadStatus();
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        function connectWebSocket() {
+            const wsUrl = `${API_BASE.replace('http', 'ws')}/api/ws`;
+            ws = new WebSocket(wsUrl);
+
+            ws.onopen = () => {
+                document.getElementById('connectionStatus').textContent = 'Live';
+                document.getElementById('connectionStatus').className = 'status-badge online';
+            };
+
+            ws.onclose = () => {
+                document.getElementById('connectionStatus').textContent = 'Offline';
+                document.getElementById('connectionStatus').className = 'status-badge offline';
+                // Reconnect after 3 seconds
+                setTimeout(connectWebSocket, 3000);
+            };
+
+            ws.onmessage = (event) => {
+                const msg = JSON.parse(event.data);
+                
+                if (msg.type === 'portfolio') {
+                    updatePortfolio(msg.data);
+                } else if (msg.type === 'status') {
+                    document.getElementById('botStatus').textContent = msg.data.status;
+                }
+            };
+        }
+
+        // Load initial data
+        loadStatus();
+        loadPortfolio();
+        connectWebSocket();
+
+        // Refresh every 10 seconds
+        setInterval(() => {
+            loadStatus();
+            loadPortfolio();
+        }, 10000);
+    </script>
+</body>
+</html>

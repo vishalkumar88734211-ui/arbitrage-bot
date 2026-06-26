@@ -1,0 +1,172 @@
+# 知识卡导出索引文件
+schema_version: 1
+locale: en-US
+branch: Q0DeR-MaG1C-BrAnCh-Fo2-NoN-GiT-Or-No-C0MmIt
+nodes_managed: true
+exported_at: "2026-06-25T16:26:02Z"
+modules:
+    "":
+        dir_name: Crypto Arbitrage Bot Platform
+        title: Crypto Arbitrage Bot Platform
+        scope:
+            - docker-compose.yml
+            - .env
+            - .env.example
+            - backend\.env
+            - backend\.env.example
+            - backend\Dockerfile
+            - backend\app\__init__.py
+            - backend\app\api\__init__.py
+            - backend\app\api\routes.py
+            - backend\app\bot\__init__.py
+            - backend\app\bot\engine.py
+            - backend\app\bot\state.py
+            - backend\app\config.py
+            - backend\app\database.py
+            - backend\app\exchanges\__init__.py
+            - backend\app\exchanges\base.py
+            - backend\app\exchanges\coinswitch_mock.py
+            - backend\app\exchanges\delta_exchange.py
+            - backend\app\main.py
+            - backend\app\models.py
+            - backend\app\notifications\__init__.py
+            - backend\app\notifications\telegram.py
+            - backend\app\schemas.py
+            - backend\app\strategy\__init__.py
+            - backend\app\strategy\arbitrage.py
+            - backend\app\strategy\funding_monitor.py
+            - backend\app\strategy\risk_manager.py
+            - backend\requirements.txt
+            - frontend\Dockerfile
+            - frontend\index.html
+            - frontend\package.json
+            - frontend\postcss.config.js
+            - frontend\src\App.tsx
+            - frontend\src\components\ControlPanel.tsx
+            - frontend\src\components\Portfolio.tsx
+            - frontend\src\components\RunningTrade.tsx
+            - frontend\src\components\TradeHistory.tsx
+            - frontend\src\hooks\useWebSocket.ts
+            - frontend\src\index.css
+            - frontend\src\main.tsx
+            - frontend\src\types.ts
+            - frontend\src\vite-env.d.ts
+            - frontend\tailwind.config.js
+            - frontend\tsconfig.json
+            - frontend\vite.config.ts
+        source_files: []
+        children:
+            - backend
+            - frontend
+        depends_on: []
+        related_to: []
+    backend:
+        dir_name: Crypto Arbitrage Trading Engine
+        title: Crypto Arbitrage Trading Engine
+        scope:
+            - backend/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: frontend
+    build_system:
+        dir_name: Docker Compose Orchestration with Multi-Stage Builds
+        title: Docker Compose Orchestration with Multi-Stage Builds
+        scope: []
+        source_files:
+            - docker-compose.yml
+            - backend/Dockerfile
+            - frontend/Dockerfile
+            - backend/requirements.txt
+            - frontend/package.json
+            - frontend/vite.config.ts
+            - frontend/tsconfig.json
+        children: []
+        depends_on: []
+        related_to: []
+    configuration_system:
+        dir_name: Pydantic Settings with Environment Variable Layering
+        title: Pydantic Settings with Environment Variable Layering
+        scope: []
+        source_files:
+            - backend/app/config.py
+            - backend/.env
+            - backend/.env.example
+            - .env.example
+            - docker-compose.yml
+            - backend/app/main.py
+            - backend/app/bot/engine.py
+        children: []
+        depends_on: []
+        related_to: []
+    dependency_management:
+        dir_name: Dual-ecosystem dependency management with pinned versions
+        title: Dual-ecosystem dependency management with pinned versions
+        scope: []
+        source_files:
+            - backend/requirements.txt
+            - frontend/package.json
+            - backend/Dockerfile
+            - frontend/Dockerfile
+            - docker-compose.yml
+        children: []
+        depends_on: []
+        related_to: []
+    error_handling:
+        dir_name: Informal Try-Except Logging Pattern
+        title: Informal Try-Except Logging Pattern
+        scope: []
+        source_files:
+            - backend/app/bot/engine.py
+            - backend/app/exchanges/delta_exchange.py
+            - backend/app/exchanges/base.py
+            - backend/app/api/routes.py
+            - backend/app/database.py
+            - backend/app/strategy/arbitrage.py
+            - backend/app/strategy/risk_manager.py
+            - backend/app/bot/state.py
+        children: []
+        depends_on: []
+        related_to: []
+    frontend:
+        dir_name: Arbitrage Bot Dashboard
+        title: Arbitrage Bot Dashboard
+        scope:
+            - frontend/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: backend
+    frontend_style:
+        dir_name: Tailwind CSS Utility-First Dark Theme System
+        title: Tailwind CSS Utility-First Dark Theme System
+        scope: []
+        source_files:
+            - frontend/tailwind.config.js
+            - frontend/src/index.css
+            - frontend/postcss.config.js
+            - frontend/package.json
+            - frontend/src/App.tsx
+            - frontend/src/components/ControlPanel.tsx
+            - frontend/src/components/Portfolio.tsx
+        children: []
+        depends_on: []
+        related_to: []
+    logging_system:
+        dir_name: Python Standard Library Logging with Centralized Configuration
+        title: Python Standard Library Logging with Centralized Configuration
+        scope: []
+        source_files:
+            - backend/app/main.py
+            - backend/app/config.py
+            - backend/app/bot/engine.py
+            - backend/app/api/routes.py
+            - backend/app/bot/state.py
+            - backend/app/strategy/arbitrage.py
+            - backend/app/exchanges/delta_exchange.py
+            - backend/app/notifications/telegram.py
+        children: []
+        depends_on: []
+        related_to: []

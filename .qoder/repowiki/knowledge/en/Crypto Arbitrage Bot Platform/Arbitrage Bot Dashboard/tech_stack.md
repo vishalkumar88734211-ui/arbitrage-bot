@@ -1,0 +1,1 @@
+React 18, TypeScript, Vite, Tailwind CSS, Axios, WebSocket API

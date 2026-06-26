@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crypto Arbitrage Bot Dashboard</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#0f172a;color:#e2e8f0;min-height:100vh}
+.header{background:#1e293b;padding:20px 32px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #334155}
+.header h1{font-size:22px;font-weight:700;color:#f8fafc}
+.header h1 span{color:#22d3ee}
+.status-badge{padding:6px 16px;border-radius:20px;font-size:13px;font-weight:600;text-transform:uppercase}
+.status-running{background:#064e3b;color:#34d399;border:1px solid #34d399}
+.status-stopped{background:#7f1d1d;color:#f87171;border:1px solid #f87171}
+.status-paused{background:#78350f;color:#fbbf24;border:1px solid #fbbf24}
+.container{max-width:1200px;margin:0 auto;padding:24px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:24px}
+.card{background:#1e293b;border-radius:12px;padding:20px;border:1px solid #334155}
+.card-label{font-size:12px;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px}
+.card-value{font-size:28px;font-weight:700;color:#f8fafc}
+.card-value.profit{color:#34d399}
+.card-value.loss{color:#f87171}
+.section{background:#1e293b;border-radius:12px;padding:24px;border:1px solid #334155;margin-bottom:24px}
+.section h2{font-size:16px;font-weight:600;margin-bottom:16px;color:#94a3b8}
+.controls{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:24px}
+.btn{padding:10px 24px;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;transition:all .2s}
+.btn:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.btn-start{background:#059669;color:#fff}
+.btn-pause{background:#d97706;color:#fff}
+.btn-stop{background:#dc2626;color:#fff}
+.btn-resume{background:#2563eb;color:#fff}
+.btn-emergency{background:#991b1b;color:#fff;border:1px solid #dc2626}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;padding:10px 12px;font-size:12px;color:#64748b;text-transform:uppercase;letter-spacing:1px;border-bottom:1px solid #334155}
+td{padding:12px;font-size:14px;border-bottom:1px solid #1e293b}
+.empty{text-align:center;padding:40px;color:#475569}
+.uptime{font-size:13px;color:#64748b;margin-top:4px}
+.ws-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px}
+.ws-connected{background:#34d399}
+.ws-disconnected{background:#f87171}
+.trade-row{animation:fadeIn .3s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+.pnl-positive{color:#34d399}
+.pnl-negative{color:#f87171}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1><span>&#9670;</span> Crypto Arbitrage Bot</h1>
+  <div style="display:flex;align-items:center;gap:12px">
+    <span id="ws-indicator"><span class="ws-dot ws-disconnected"></span>Connecting...</span>
+    <span id="status-badge" class="status-badge status-stopped">Loading...</span>
+  </div>
+</div>
+<div class="container">
+  <div class="controls">
+    <button class="btn btn-start" onclick="botAction('start')" id="btn-start">&#9654; Start</button>
+    <button class="btn btn-pause" onclick="botAction('pause')" id="btn-pause">&#10074;&#10074; Pause</button>
+    <button class="btn btn-resume" onclick="botAction('resume')" id="btn-resume">&#9654; Resume</button>
+    <button class="btn btn-stop" onclick="botAction('stop')" id="btn-stop">&#9632; Stop</button>
+    <button class="btn btn-emergency" onclick="botAction('emergency-close')" id="btn-emergency">&#9888; Emergency Close</button>
+  </div>
+  <div class="grid">
+    <div class="card"><div class="card-label">Delta Balance</div><div class="card-value" id="delta-bal">$0.00</div></div>
+    <div class="card"><div class="card-label">CoinSwitch Balance</div><div class="card-value" id="cs-bal">$0.00</div></div>
+    <div class="card"><div class="card-label">Combined Value</div><div class="card-value" id="combined">$0.00</div></div>
+    <div class="card"><div class="card-label">Current P&L</div><div class="card-value" id="pnl">$0.00</div></div>
+    <div class="card"><div class="card-label">Today's Profit</div><div class="card-value" id="today">$0.00</div></div>
+  </div>
+  <div class="section">
+    <h2>Running Trade</h2>
+    <div id="running-trade"><div class="empty">No active trades</div></div>
+  </div>
+  <div class="section">
+    <h2>Trade History</h2>
+    <div id="trade-history"><div class="empty">No completed trades yet</div></div>
+  </div>
+</div>
+<script>
+const API = window.location.origin + '/api';
+let ws = null;
+
+function fmt(n){return '$'+Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function pnlClass(n){return Number(n)>=0?'pnl-positive':'pnl-negative'}
+function fmtUptime(s){const h=Math.floor(s/3600),m=Math.floor(s%3600/60),sec=s%60;return (h>0?h+'h ':'')+(m>0?m+'m ':'')+sec+'s'}
+
+async function fetchJSON(url,method='GET'){
+  const r=await fetch(url,{method});return r.json();
+}
+
+async function refreshStatus(){
+  try{
+    const s=await fetchJSON(API+'/status');
+    const b=document.getElementById('status-badge');
+    b.textContent=s.status;b.className='status-badge status-'+s.status;
+    b.innerHTML=s.status+(s.uptime_seconds?' <span style="font-weight:400;opacity:.7">('+fmtUptime(s.uptime_seconds)+')</span>':'');
+    updateButtons(s.status);
+  }catch(e){}
+}
+
+async function refreshPortfolio(){
+  try{
+    const p=await fetchJSON(API+'/portfolio');
+    document.getElementById('delta-bal').textContent=fmt(p.delta_balance);
+    document.getElementById('cs-bal').textContent=fmt(p.coinswitch_balance);
+    document.getElementById('combined').textContent=fmt(p.combined_value);
+    const pnlEl=document.getElementById('pnl');
+    pnlEl.textContent=fmt(p.current_pnl);pnlEl.className='card-value '+pnlClass(p.current_pnl);
+    const todayEl=document.getElementById('today');
+    todayEl.textContent=fmt(p.today_profit);todayEl.className='card-value '+pnlClass(p.today_profit);
+  }catch(e){}
+}
+
+async function refreshRunning(){
+  try{
+    const r=await fetchJSON(API+'/running');
+    const el=document.getElementById('running-trade');
+    if(!r.trades||!r.trades.length){el.innerHTML='<div class="empty">No active trades</div>';return;}
+    const t=r.trades[0];
+    el.innerHTML=`<table><tr><th>Coin</th><th>Delta</th><th>CoinSwitch</th><th>Notional</th><th>Leverage</th><th>P&L</th></tr>
+    <tr class="trade-row"><td><strong>${t.coin}</strong></td><td>${t.delta_side.toUpperCase()}</td><td>${t.coinswitch_side.toUpperCase()}</td>
+    <td>${fmt(t.notional_value)}</td><td>${t.leverage}x</td><td class="${pnlClass(t.current_pnl)}">${fmt(t.current_pnl)}</td></tr></table>`;
+  }catch(e){}
+}
+
+async function refreshTrades(){
+  try{
+    const t=await fetchJSON(API+'/trades');
+    const el=document.getElementById('trade-history');
+    if(!t||!t.length){el.innerHTML='<div class="empty">No completed trades yet</div>';return;}
+    let html='<table><tr><th>Coin</th><th>Direction</th><th>Notional</th><th>Entry</th><th>Exit</th><th>Profit</th></tr>';
+    t.forEach(tr=>{html+=`<tr class="trade-row"><td><strong>${tr.coin}</strong></td><td>${tr.direction}</td><td>${fmt(tr.notional_value)}</td>
+    <td>${tr.entry_time?new Date(tr.entry_time).toLocaleTimeString():''}</td>
+    <td>${tr.exit_time?new Date(tr.exit_time).toLocaleTimeString():''}</td>
+    <td class="${pnlClass(tr.net_profit)}">${fmt(tr.net_profit)}</td></tr>`;});
+    html+='</table>';el.innerHTML=html;
+  }catch(e){}
+}
+
+function updateButtons(status){
+  document.getElementById('btn-start').disabled=(status==='running');
+  document.getElementById('btn-pause').disabled=(status!=='running');
+  document.getElementById('btn-resume').disabled=(status!=='paused');
+  document.getElementById('btn-stop').disabled=(status==='stopped');
+}
+
+async function botAction(action){
+  try{
+    const r=await fetchJSON(API+'/bot/'+action,'POST');
+    if(r.message)console.log(r.message);
+    await refreshAll();
+  }catch(e){alert('Action failed: '+e.message);}
+}
+
+async function refreshAll(){
+  await Promise.all([refreshStatus(),refreshPortfolio(),refreshRunning(),refreshTrades()]);
+}
+
+function connectWS(){
+  const proto=location.protocol==='https:'?'wss:':'ws:';
+  ws=new WebSocket(proto+'//'+location.host+'/api/ws');
+  ws.onopen=()=>{document.getElementById('ws-indicator').innerHTML='<span class="ws-dot ws-connected"></span>Live';};
+  ws.onclose=()=>{document.getElementById('ws-indicator').innerHTML='<span class="ws-dot ws-disconnected"></span>Disconnected';setTimeout(connectWS,3000);};
+  ws.onmessage=(e)=>{
+    const msg=JSON.parse(e.data);
+    if(msg.type==='portfolio'||msg.type==='status'||msg.type==='running_trade'||msg.type==='trades')refreshAll();
+  };
+}
+
+refreshAll();
+connectWS();
+setInterval(refreshAll,10000);
+</script>
+</body>
+</html>

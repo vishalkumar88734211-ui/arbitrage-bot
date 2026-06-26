@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crypto Arbitrage Bot Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #1a1a2e;
+            color: #ffffff;
+            min-height: 100vh;
+            padding: 2rem;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid #16213e;
+        }
+        .header h1 {
+            font-size: 2rem;
+            background: linear-gradient(135deg, #00d9ff, #00ff88);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .status-badge {
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+        .status-badge.online {
+            background: #10b981;
+            color: white;
+        }
+        .status-badge.offline {
+            background: #ef4444;
+            color: white;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        .card {
+            background: #16213e;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+        .card h2 {
+            font-size: 1.25rem;
+            margin-bottom: 1rem;
+            color: #00d9ff;
+        }
+        .metric {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid #0f3460;
+        }
+        .metric:last-child {
+            border-bottom: none;
+        }
+        .metric-label {
+            color: #9ca3af;
+            font-size: 0.875rem;
+        }
+        .metric-value {
+            font-weight: 600;
+            font-size: 1.125rem;
+        }
+        .profit { color: #10b981; }
+        .loss { color: #ef4444; }
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            width: 100%;
+            margin-bottom: 0.75rem;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .btn-start { background: #10b981; color: white; }
+        .btn-pause { background: #f59e0b; color: white; }
+        .btn-resume { background: #3b82f6; color: white; }
+        .btn-emergency { background: #ef4444; color: white; }
+        .btn-stop { background: #6b7280; color: white; }
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.75rem;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+        th, td {
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid #0f3460;
+        }
+        th {
+            color: #9ca3af;
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+        .countdown {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #f59e0b;
+            text-align: center;
+            font-family: 'Courier New', monospace;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: #6b7280;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div>
+            <h1>🚀 Crypto Arbitrage Bot</h1>
+            <p style="color: #9ca3af; margin-top: 0.5rem;">Delta India × CoinSwitch PRO - INR Arbitrage</p>
+        </div>
+        <span id="connectionStatus" class="status-badge offline">Offline</span>
+    </div>
+
+    <div class="grid">
+        <!-- Portfolio Card -->
+        <div class="card">
+            <h2>💼 Portfolio</h2>
+            <div class="metric">
+                <span class="metric-label">Delta Exchange</span>
+                <span id="deltaBalance" class="metric-value">₹0.00</span>
+            </div>
+            <div class="metric">
+                <span class="metric-label">CoinSwitch PRO</span>
+                <span id="csBalance" class="metric-value">₹0.00</span>
+            </div>
+            <div class="metric">
+                <span class="metric-label">Combined Value</span>
+                <span id="combinedValue" class="metric-value" style="color: #00d9ff;">₹0.00</span>
+            </div>
+            <div class="metric">
+                <span class="metric-label">Current P&L</span>
+                <span id="currentPnl" class="metric-value">₹0.00</span>
+            </div>
+            <div class="metric">
+                <span class="metric-label">Today's Profit</span>
+                <span id="todayProfit" class="metric-value profit">₹0.00</span>
+            </div>
+        </div>
+
+        <!-- Running Trade Card -->
+        <div class="card">
+            <h2>📊 Running Trade</h2>
+            <div id="noRunningTrade" class="empty-state">
+                <p>No active trade</p>
+            </div>
+            <div id="runningTradeInfo" style="display: none;">
+                <div class="metric">
+                    <span class="metric-label">Coin</span>
+                    <span id="tradeCoin" class="metric-value">-</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Delta Side</span>
+                    <span id="deltaSide" class="metric-value">-</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">CoinSwitch Side</span>
+                    <span id="csSide" class="metric-value">-</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Notional</span>
+                    <span id="notional" class="metric-value">₹0.00</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Leverage</span>
+                    <span id="leverage" class="metric-value">0x</span>
+                </div>
+                <div style="margin-top: 1rem; text-align: center;">
+                    <p class="metric-label">Time to Funding</p>
+                    <div id="countdown" class="countdown">00:00</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Controls Card -->
+        <div class="card">
+            <h2>🎮 Controls</h2>
+            <div class="metric">
+                <span class="metric-label">Status</span>
+                <span id="botStatus" class="metric-value">Stopped</span>
+            </div>
+            <div class="metric">
+                <span class="metric-label">Uptime</span>
+                <span id="uptime" class="metric-value">0h 0m 0s</span>
+            </div>
+            <div style="margin-top: 1.5rem;">
+                <div class="controls">
+                    <button id="btnStart" class="btn btn-start" onclick="startBot()">Start Bot</button>
+                    <button id="btnPause" class="btn btn-pause" onclick="pauseBot()" disabled>Pause</button>
+                    <button id="btnResume" class="btn btn-resume" onclick="resumeBot()" disabled>Resume</button>
+                    <button id="btnEmergency" class="btn btn-emergency" onclick="emergencyClose()">Emergency Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Trade History -->
+    <div class="card">
+        <h2>📜 Trade History (Last 5)</h2>
+        <div id="noTrades" class="empty-state">
+            <p>No completed trades yet</p>
+        </div>
+        <table id="tradesTable" style="display: none;">
+            <thead>
+                <tr>
+                    <th>Coin</th>
+                    <th>Entry Time</th>
+                    <th>Exit Time</th>
+                    <th>P&L</th>
+                </tr>
+            </thead>
+            <tbody id="tradesBody">
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8000';
+        let ws = null;
+        let countdownInterval = null;
+
+        // WebSocket connection
+        function connectWebSocket() {
+            ws = new WebSocket('ws://localhost:8000/api/ws');
+            
+            ws.onopen = () => {
+                document.getElementById('connectionStatus').textContent = 'Live';
+                document.getElementById('connectionStatus').className = 'status-badge online';
+                console.log('WebSocket connected');
+            };
+
+            ws.onclose = () => {
+                document.getElementById('connectionStatus').textContent = 'Offline';
+                document.getElementById('connectionStatus').className = 'status-badge offline';
+                console.log('WebSocket disconnected, reconnecting in 3s...');
+                setTimeout(connectWebSocket, 3000);
+            };
+
+            ws.onmessage = (event) => {
+                const msg = JSON.parse(event.data);
+                if (msg.type === 'ping') return;
+
+                switch (msg.type) {
+                    case 'portfolio':
+                        updatePortfolio(msg.data);
+                        break;
+                    case 'status':
+                        updateStatus(msg.data);
+                        break;
+                    case 'running_trade':
+                        updateRunningTrade(msg.data);
+                        break;
+                    case 'trades':
+                        updateTrades(msg.data.trades || []);
+                        break;
+                }
+            };
+        }
+
+        function updatePortfolio(data) {
+            document.getElementById('deltaBalance').textContent = `₹${data.delta_balance.toFixed(2)}`;
+            document.getElementById('csBalance').textContent = `₹${data.coinswitch_balance.toFixed(2)}`;
+            document.getElementById('combinedValue').textContent = `₹${data.combined_value.toFixed(2)}`;
+            
+            const pnlEl = document.getElementById('currentPnl');
+            pnlEl.textContent = `${data.current_pnl >= 0 ? '+' : ''}₹${data.current_pnl.toFixed(2)}`;
+            pnlEl.className = `metric-value ${data.current_pnl >= 0 ? 'profit' : 'loss'}`;
+            
+            const profitEl = document.getElementById('todayProfit');
+            profitEl.textContent = `${data.today_profit >= 0 ? '+' : ''}₹${data.today_profit.toFixed(2)}`;
+            profitEl.className = `metric-value ${data.today_profit >= 0 ? 'profit' : 'loss'}`;
+        }
+
+        function updateStatus(data) {
+            document.getElementById('botStatus').textContent = data.status.charAt(0).toUpperCase() + data.status.slice(1);
+            
+            const hours = Math.floor(data.uptime_seconds / 3600);
+            const minutes = Math.floor((data.uptime_seconds % 3600) / 60);
+            const seconds = data.uptime_seconds % 60;
+            document.getElementById('uptime').textContent = `${hours}h ${minutes}m ${seconds}s`;
+
+            // Update button states
+            const isRunning = data.status === 'running';
+            const isPaused = data.status === 'paused';
+            
+            document.getElementById('btnStart').disabled = isRunning;
+            document.getElementById('btnPause').disabled = !isRunning;
+            document.getElementById('btnResume').disabled = !isPaused;
+        }
+
+        function updateRunningTrade(data) {
+            if (!data || !data.coin) {
+                document.getElementById('noRunningTrade').style.display = 'block';
+                document.getElementById('runningTradeInfo').style.display = 'none';
+                if (countdownInterval) clearInterval(countdownInterval);
+                return;
+            }
+
+            document.getElementById('noRunningTrade').style.display = 'none';
+            document.getElementById('runningTradeInfo').style.display = 'block';
+
+            document.getElementById('tradeCoin').textContent = data.coin;
+            
+            const deltaSideEl = document.getElementById('deltaSide');
+            deltaSideEl.textContent = data.delta_side.toUpperCase();
+            deltaSideEl.className = `metric-value ${data.delta_side === 'long' ? 'profit' : 'loss'}`;
+            
+            const csSideEl = document.getElementById('csSide');
+            csSideEl.textContent = data.coinswitch_side.toUpperCase();
+            csSideEl.className = `metric-value ${data.coinswitch_side === 'long' ? 'profit' : 'loss'}`;
+            
+            document.getElementById('notional').textContent = `₹${data.notional_value.toFixed(2)}`;
+            document.getElementById('leverage').textContent = `${data.leverage}x`;
+
+            // Start countdown
+            let seconds = data.time_remaining_seconds;
+            if (countdownInterval) clearInterval(countdownInterval);
+            countdownInterval = setInterval(() => {
+                if (seconds > 0) seconds--;
+                const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+                const s = (seconds % 60).toString().padStart(2, '0');
+                document.getElementById('countdown').textContent = `${m}:${s}`;
+            }, 1000);
+        }
+
+        function updateTrades(trades) {
+            if (!trades || trades.length === 0) {
+                document.getElementById('noTrades').style.display = 'block';
+                document.getElementById('tradesTable').style.display = 'none';
+                return;
+            }
+
+            document.getElementById('noTrades').style.display = 'none';
+            document.getElementById('tradesTable').style.display = 'table';
+
+            const tbody = document.getElementById('tradesBody');
+            tbody.innerHTML = '';
+
+            trades.slice(0, 5).forEach(trade => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><strong>${trade.coin}</strong></td>
+                    <td>${new Date(trade.entry_time).toLocaleString()}</td>
+                    <td>${trade.exit_time ? new Date(trade.exit_time).toLocaleString() : '-'}</td>
+                    <td class="${trade.net_profit >= 0 ? 'profit' : 'loss'}">
+                        ${trade.net_profit >= 0 ? '+' : ''}₹${trade.net_profit.toFixed(2)}
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // Bot control functions
+        async function startBot() {
+            try {
+                await fetch(`${API_BASE}/api/bot/start`, { method: 'POST' });
+            } catch (err) {
+                console.error('Failed to start bot:', err);
+            }
+        }
+
+        async function pauseBot() {
+            try {
+                await fetch(`${API_BASE}/api/bot/pause`, { method: 'POST' });
+            } catch (err) {
+                console.error('Failed to pause bot:', err);
+            }
+        }
+
+        async function resumeBot() {
+            try {
+                await fetch(`${API_BASE}/api/bot/resume`, { method: 'POST' });
+            } catch (err) {
+                console.error('Failed to resume bot:', err);
+            }
+        }
+
+        async function emergencyClose() {
+            if (confirm('Are you sure? This will close ALL positions immediately!')) {
+                try {
+                    await fetch(`${API_BASE}/api/bot/emergency-close`, { method: 'POST' });
+                } catch (err) {
+                    console.error('Failed to emergency close:', err);
+                }
+            }
+        }
+
+        // Initialize
+        connectWebSocket();
+
+        // Fetch initial data
+        async function fetchInitialData() {
+            try {
+                const [portfolio, status, running, trades] = await Promise.all([
+                    fetch(`${API_BASE}/api/portfolio`).then(r => r.json()),
+                    fetch(`${API_BASE}/api/status`).then(r => r.json()),
+                    fetch(`${API_BASE}/api/running`).then(r => r.json()),
+                    fetch(`${API_BASE}/api/trades`).then(r => r.json())
+                ]);
+
+                updatePortfolio(portfolio);
+                updateStatus(status);
+                updateRunningTrade(running.trades?.[0]);
+                updateTrades(trades);
+            } catch (err) {
+                console.log('Backend not reachable yet...');
+            }
+        }
+
+        fetchInitialData();
+        setInterval(fetchInitialData, 15000);
+    </script>
+</body>
+</html>
